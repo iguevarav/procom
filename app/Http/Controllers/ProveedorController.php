@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\ProveedorRequest;
 use App\Models\Proveedor;
 use App\Models\Tipo_Proveedor;
-
+use Illuminate\Http\Request;
 
 class ProveedorController extends Controller
 {
@@ -13,26 +13,20 @@ class ProveedorController extends Controller
 
     public function index()
     {
-        $proveedor = Proveedor::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION);
+        $proveedor = Proveedor::with(['tipo_proveedor'])->where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION)->withQueryString();
+
         return view('proveedores.index', compact('proveedor'));
     }
 
     public function create()
     {
         $tipos_proveedor = Tipo_Proveedor::where('estado', '=', 'ACTIVO')->get();
+
         return view('proveedores.create', compact('tipos_proveedor'));
     }
 
-    public function store(Request $request)
+    public function store(ProveedorRequest $request)
     {
-        $request->validate([
-            'razon_social' => 'required|max:255',
-            'ruc' => 'required|digits:11', 
-            'tipo_proveedor_id' => 'required|exists:tipos_proveedor,id',
-            'telefono' => 'required|digits:9',
-            'email' => 'required|max:255',
-            'direccion' => 'required|max:255',
-        ]);
 
         $proveedor = Proveedor::create([
             'razon_social' => $request->razon_social,
@@ -41,7 +35,7 @@ class ProveedorController extends Controller
             'telefono' => $request->telefono,
             'email' => $request->email,
             'direccion' => $request->direccion,
-            'estado' => 'ACTIVO'
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('proveedores.index')->with('success', 'Proveedor registrado correctamente.');
@@ -49,21 +43,14 @@ class ProveedorController extends Controller
 
     public function edit($id)
     {
-        $tipos_proveedor = Tipo_Proveedor::where('estado', 'ACTIVO')->get();
-        $proveedor = Proveedor::find($id);
+        $proveedor = Proveedor::findOrFail($id);
+        $tipos_proveedor = Tipo_Proveedor::where('estado', 'ACTIVO')->orWhere('id', $proveedor->tipo_proveedor_id)->get();
+
         return view('proveedores.edit', compact('tipos_proveedor', 'proveedor'));
     }
 
-    public function update(Request $request, $id)
+    public function update(ProveedorRequest $request, $id)
     {
-        $request->validate([
-            'razon_social' => 'required|max:255',
-            'ruc' => 'required|digits:11',
-            'tipo_proveedor_id' => 'required|exists:tipos_proveedor,id',
-            'telefono' => 'required|digits:9',
-            'email' => 'required|max:255',
-            'direccion' => 'required|max:255',
-        ]);
 
         $proveedor = Proveedor::findOrFail($id);
 
@@ -74,8 +61,9 @@ class ProveedorController extends Controller
             'telefono' => $request->telefono,
             'email' => $request->email,
             'direccion' => $request->direccion,
-            'estado' => 'ACTIVO'
+            'estado' => 'ACTIVO',
         ]);
+
         return redirect()->route('proveedores.index')->with('success', 'Proveedor actualizado correctamente.');
     }
 
@@ -84,23 +72,25 @@ class ProveedorController extends Controller
         $proveedor = Proveedor::findOrFail($id);
         $proveedor->estado = 'ANULADO';
         $proveedor->save();
+
         return redirect()->route('proveedores.index')->with('success', 'Proveedor eliminado correctamente.');
     }
 
     public function buscar(Request $request)
     {
+        $request->validate(['buscarpor' => 'nullable|string|max:255']);
         $buscarPor = $request->input('buscarpor');  // Obtener el valor del input
 
         // Si se ingresa un valor en el campo de búsqueda
         if ($buscarPor) {
             // Buscar proveedores con estado 'ACTIVO' y filtro por nombre
-            $proveedor = Proveedor::where('razon_social', 'LIKE', '%' . $buscarPor . '%')
+            $proveedor = Proveedor::with(['tipo_proveedor'])->where('razon_social', 'LIKE', '%'.$buscarPor.'%')
                 ->where('estado', 'ACTIVO')  // Filtrar por estado 'ACTIVO'
-                ->paginate(10);
+                ->paginate(10)->withQueryString();
         } else {
             // Si no hay búsqueda, devolver solo los proveedores con estado 'ACTIVO'
-            $proveedor = Proveedor::where('estado', 'ACTIVO')
-                ->paginate(10);
+            $proveedor = Proveedor::with(['tipo_proveedor'])->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         }
 
         // Devolver la vista con los resultados

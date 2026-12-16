@@ -9,6 +9,15 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    public const ROLE_OPERATOR = 'operador';
+
+    public const ROLE_ADMIN = 'administrador';
+
+    public function isAdministrator(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 

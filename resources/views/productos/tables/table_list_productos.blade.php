@@ -1,44 +1,14 @@
-<table class="table table-hover table-striped" id="table_productos">
-    <thead>
-        <tr>
-            <th scope="col">#</th>
-            <th scope="col">NOMBRE</th>
-            <th scope="col">DESCRIPCIÓN</th>
-            <th scope="col">CATEGORÍA</th>
-            <th scope="col">MARCA</th>
-            <th scope="col">COSTO</th>
-            <th scope="col">PRECIO</th>
-            <th scope="col">STOCK</th>
-            <th scope="col">UNIDAD</th>
-            <th scope="col">ACCIONES</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach($producto as $itemproducto)
-        <tr>
-            <td>{{$itemproducto->id}}</td>
-            <td>{{$itemproducto->nombre}}</td>
-            <td>{{$itemproducto->descripcion}}</td>
-            <td>{{$itemproducto->categoria->descripcion}}</td>
-            <td>{{$itemproducto->marca->descripcion}}</td>
-            <td>{{$itemproducto->costo}}</td>
-            <td>{{$itemproducto->precio}}</td>
-            <td>{{$itemproducto->stock}}</td>
-            <td>{{$itemproducto->unidad->descripcion}}</td>
-            <td>
-                <a href="{{route('productos.edit',$itemproducto->id)}}" class="btn btn-info btn-sm">
-                    <i class="fas fa-edit"></i> Editar
-                </a>
-                <!-- No utilizar <a> -->
-                <form action="{{ route('productos.destroy', $itemproducto->id) }}" method="POST" style="display:inline;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de eliminar este producto?')">
-                        <i class="fas fa-trash"></i> Eliminar
-                    </button>
-                </form>
-            </td>
-        </tr>
-        @endforeach
-    </tbody>
-</table>
+<x-table :numeric="[3,4,5]" :headers="['Producto','Categoría / Marca','Unidad','Costo','Precio','Stock','Estado','Acciones']" :empty="$producto->isEmpty()" id="table_productos" empty-title="Tu catálogo empieza aquí" empty-description="Registra un producto o ajusta la búsqueda para encontrarlo.">
+@foreach($producto as $itemproducto)
+<tr>
+<td><div class="record-cell"><span class="record-avatar"><x-icon name="box" /></span><div><div class="record-name">{{ $itemproducto->nombre }}</div><div class="record-id">#{{ str_pad($itemproducto->id,5,'0',STR_PAD_LEFT) }}@if($itemproducto->descripcion) · {{ Str::limit($itemproducto->descripcion,38) }}@endif</div></div></div></td>
+<td><div>{{ $itemproducto->categoria->descripcion }}</div><div class="text-secondary mt-1">{{ $itemproducto->marca->descripcion }}</div></td>
+<td class="text-secondary">{{ $itemproducto->unidad->descripcion }}</td>
+<td class="numeric">S/ {{ number_format($itemproducto->costo,2) }}</td>
+<td class="numeric fw-semibold">S/ {{ number_format($itemproducto->precio,2) }}</td>
+<td class="numeric"><span class="status-badge {{ $itemproducto->stock <= 5 ? 'status-yellow' : 'status-secondary' }}">{{ $itemproducto->stock }}</span></td>
+<td><x-status :value="$itemproducto->estado" /></td>
+<td><div class="row-actions"><x-button :href="route('productos.edit',$itemproducto->id)" variant="secondary" size="sm" icon="edit">Editar</x-button><x-delete-button :action="route('productos.destroy',$itemproducto->id)" /></div></td>
+</tr>
+@endforeach
+</x-table>

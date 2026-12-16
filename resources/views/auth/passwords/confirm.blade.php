@@ -1,1 +1,1 @@
-@extends('adminlte::auth.passwords.confirm')
+<x-auth-layout title="Confirma tu identidad" description="Ingresa tu contraseña para continuar."><form method="POST" action="{{ route('password.confirm') }}">@csrf<x-field name="password" label="Contraseña" type="password" required autocomplete="current-password" autofocus /><x-button type="submit" class="w-100" icon="lock">Confirmar acceso</x-button></form><div class="text-center mt-4"><a href="{{ route('password.request') }}" class="small text-decoration-none">¿Olvidaste tu contraseña?</a></div></x-auth-layout>

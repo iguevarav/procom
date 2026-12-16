@@ -1,0 +1,2 @@
+@props(['label', 'value', 'icon' => 'chart', 'hint' => null, 'color' => 'blue'])
+<div class="card stat-card"><div class="card-body"><div class="d-flex align-items-start justify-content-between gap-2"><div class="subheader">{{ $label }}</div><span class="stat-icon stat-{{ $color }}"><x-icon :name="$icon" width="23" height="23" /></span></div><div class="stat-value mt-2">{{ $value }}</div>@if($hint)<div class="text-secondary small mt-2">{{ $hint }}</div>@endif</div></div>

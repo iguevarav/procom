@@ -2,49 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Empleado;
-use App\Models\Tipo_Documento;  
+use App\Http\Requests\EmpleadoRequest;
 use App\Models\Cargo;
+use App\Models\Empleado;
+use App\Models\Tipo_Documento;
+use Illuminate\Http\Request;
 
 class EmpleadoController extends Controller
 {
-    const PAGINATION = 10; 
+    const PAGINATION = 10;
 
-    public function index(){
-        $empleado = Empleado::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION);
+    public function index()
+    {
+        $empleado = Empleado::with(['tipo_documento', 'cargo'])->where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION)->withQueryString();
+
         return view('empleados.index', compact('empleado'));
     }
 
-    public function create(){
+    public function create()
+    {
         $tipos_documento = Tipo_Documento::where('estado', '=', 'ACTIVO')->get();
         $cargos = Cargo::where('estado', '=', 'ACTIVO')->get();
+
         return view('empleados.create', compact('tipos_documento', 'cargos'));
     }
 
-    public function store(Request $request)
+    public function store(EmpleadoRequest $request)
     {
-        $request->validate([
-            'nombre' => 'required|max:255',
-            'tipo_documento_id' => 'required|exists:tipos_documento,id',
-            'cargo_id' => 'required|exists:cargos,id',
-            'numero_documento' => 'required|max:255',
-            'telefono' => 'required|digits:9',
-            'direccion' => 'required|max:255',
-            'fecha_nacimiento' => 'required|date_format:Y-m-d',
-            'salario' => 'required|numeric',
-        ]);
 
         $empleado = Empleado::create([
             'nombre' => $request->nombre,
             'tipo_documento_id' => $request->tipo_documento_id,
-            'cargo_id'=> $request->cargo_id,
+            'cargo_id' => $request->cargo_id,
             'numero_documento' => $request->numero_documento,
             'telefono' => $request->telefono,
             'direccion' => $request->direccion,
             'fecha_nacimiento' => $request->fecha_nacimiento,
-            'salario'=> $request->salario,
-            'estado' => 'ACTIVO'
+            'salario' => $request->salario,
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('empleados.index')->with('success', 'Empleado registrado correctamente.');
@@ -52,42 +47,33 @@ class EmpleadoController extends Controller
 
     public function edit($id)
     {
-        $tipos_documento     =   Tipo_Documento::where('estado', 'ACTIVO')->get();
-        $cargos              =   Cargo::where('estado', 'ACTIVO')->get();
-        $empleado           =   Empleado::find($id);
+        $empleado = Empleado::findOrFail($id);
+        $tipos_documento = Tipo_Documento::where('estado', 'ACTIVO')->orWhere('id', $empleado->tipo_documento_id)->get();
+        $cargos = Cargo::where('estado', 'ACTIVO')->orWhere('id', $empleado->cargo_id)->get();
 
-        return view('empleados.edit', compact( 'tipos_documento', 'cargos','empleado'));
+        return view('empleados.edit', compact('tipos_documento', 'cargos', 'empleado'));
     }
 
-    public function update(Request $request, $id)
+    public function update(EmpleadoRequest $request, $id)
     {
-        $request->validate([
-            'nombre' => 'required|max:255',
-            'tipo_documento_id' => 'required|exists:tipos_documento,id',
-            'cargo_id' => 'required|exists:cargos,id',
-            'numero_documento' => 'required|max:255',
-            'telefono' => 'required|digits:9',
-            'direccion' => 'required|max:255',
-            'fecha_nacimiento' => 'required|date_format:Y-m-d',
-            'salario' => 'required|numeric',
-        ]);
 
         $empleado = Empleado::findOrFail($id);
 
         $empleado->update([
             'nombre' => $request->nombre,
             'tipo_documento_id' => $request->tipo_documento_id,
-            'cargo_id'=> $request->cargo_id,
+            'cargo_id' => $request->cargo_id,
             'numero_documento' => $request->numero_documento,
             'telefono' => $request->telefono,
             'direccion' => $request->direccion,
             'fecha_nacimiento' => $request->fecha_nacimiento,
-            'salario'=> $request->salario,
-            'estado' => 'ACTIVO'
+            'salario' => $request->salario,
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('empleados.index')->with('success', 'Registro actualizado correctamente.');
     }
+
     public function destroy($id)
     {
         $empleado = Empleado::findOrFail($id);
@@ -100,18 +86,20 @@ class EmpleadoController extends Controller
 
     public function buscar(Request $request)
     {
-        $buscarPor = $request->input('buscarpor');  
+        $request->validate(['buscarpor' => 'nullable|string|max:255']);
+        $buscarPor = $request->input('buscarpor');
         if ($buscarPor) {
-            $empleado = Empleado::where('nombre', 'LIKE', '%' . $buscarPor . '%')
-                ->orWhere('numero_documento', 'LIKE', '%' . $buscarPor . '%')
-                ->where('estado', 'ACTIVO') 
-                ->paginate(10);
+            $empleado = Empleado::with(['tipo_documento', 'cargo'])->where(function ($query) use ($buscarPor) {
+                $query->where('nombre', 'LIKE', '%'.$buscarPor.'%')
+                    ->orWhere('numero_documento', 'LIKE', '%'.$buscarPor.'%');
+            })
+                ->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         } else {
-            $empleado = Empleado::where('estado', 'ACTIVO')
-                ->paginate(10);
+            $empleado = Empleado::with(['tipo_documento', 'cargo'])->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         }
 
         return view('empleados.index', compact('empleado'));
     }
-
 }

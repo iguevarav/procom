@@ -2,38 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\CatalogoRequest;
 use App\Models\Marca;
+use Illuminate\Http\Request;
 
 class MarcaController extends Controller
 {
     const PAGINATION = 5;
+
     public function index()
     {
-        $marca = Marca::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION);
+        $marca = Marca::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION)->withQueryString();
+
         return view('marcas.index', compact('marca'));
     }
 
-
-    public function store(Request $request)
+    public function store(CatalogoRequest $request)
     {
-        $request->validate([
-            'descripcion' => 'required|max:255',
-        ]);
 
-        $marca =  Marca::create([
+        $marca = Marca::create([
             'descripcion' => $request->descripcion,
-            'estado' => 'ACTIVO'
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('marcas.index')->with('success', 'Marca registrada!');
     }
 
-    public function update(Request $request, $id)
+    public function update(CatalogoRequest $request, $id)
     {
-        $request->validate([
-            'descripcion' => 'nullable|max:255',
-        ]);
 
         $marca = Marca::findOrFail($id);
 
@@ -47,6 +43,7 @@ class MarcaController extends Controller
     public function show($id)
     {
         $marca = Marca::findOrFail($id);
+
         return response()->json($marca);
     }
 
@@ -63,14 +60,15 @@ class MarcaController extends Controller
 
     public function buscar(Request $request)
     {
-        $buscarPor = $request->input('buscarpor');  
+        $request->validate(['buscarpor' => 'nullable|string|max:255']);
+        $buscarPor = $request->input('buscarpor');
         if ($buscarPor) {
-            $marca = Marca::where('descripcion', 'LIKE', '%' . $buscarPor . '%')
-                ->where('estado', 'ACTIVO') 
-                ->paginate(10);
+            $marca = Marca::where('descripcion', 'LIKE', '%'.$buscarPor.'%')
+                ->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         } else {
             $marca = Marca::where('estado', 'ACTIVO')
-                ->paginate(10);
+                ->paginate(10)->withQueryString();
         }
 
         return view('marcas.index', compact('marca'));
