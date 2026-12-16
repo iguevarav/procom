@@ -1,42 +1,6 @@
-<table class="table table-hover table-striped" id="table_clientes">
-    <thead>
-        <tr>
-            <th scope="col">#</th>
-            <th scope="col">NOMBRE</th>
-            <th scope="col">TIPO_DOC</th>
-            <th scope="col">N° DOC</th>
-            <th scope="col">EMAIL</th>
-            <th scope="col">TELEFONO</th>
-            <th scope="col">DIRECCION</th>
-            <th scope="col">FECHA_NAC</th>
-            <th scope="col">ACCIONES</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach($cliente as $itemcliente)
-        <tr>
-            <td>{{$itemcliente->id}}</td>
-            <td>{{$itemcliente->nombre}}</td>
-            <td>{{$itemcliente->tipo_documento->descripcion}}</td>
-            <td>{{$itemcliente->numero_documento}}</td>
-            <td>{{$itemcliente->email}}</td>
-            <td>{{$itemcliente->telefono}}</td>
-            <td>{{$itemcliente->direccion}}</td>
-            <td>{{$itemcliente->fecha_nacimiento}}</td>
-            <td>
-                <a href="{{route('clientes.edit',$itemcliente->id)}}" class="btn btn-info btn-sm">
-                    <i class="fas fa-edit"></i> Editar
-                </a>
-                <!-- No utilizar <a> -->
-                <form action="{{ route('clientes.destroy', $itemcliente->id) }}" method="POST" style="display:inline;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" onclick=" return confirm('¿Estás seguro de eliminar este registro?')">
-                        <i class="fas fa-trash"></i> Eliminar
-                    </button>
-                </form>
-            </td>
-        </tr>
-        @endforeach
-    </tbody>
-</table>
+<x-table :headers="['Cliente','Documento','Contacto','Dirección','Estado','Acciones']" :empty="$cliente->isEmpty()" id="table_clientes" icon="users" empty-title="No hay clientes para mostrar">
+@foreach($cliente as $itemcliente)<tr><td><div class="record-cell"><span class="record-avatar"><x-icon name="users" /></span><div><div class="record-name">{{ $itemcliente->nombre }}</div><div class="record-id">#{{ str_pad($itemcliente->id,4,'0',STR_PAD_LEFT) }}</div></div></div></td>
+<td>{{ $itemcliente->numero_documento }}<div class="text-secondary mt-1">{{ $itemcliente->tipo_documento->descripcion }}</div></td>
+<td><div>{{ $itemcliente->email }}</div><div class="text-secondary mt-1">{{ $itemcliente->telefono }}</div></td><td class="text-secondary">{{ Str::limit($itemcliente->direccion,35) }}</td><td><x-status :value="$itemcliente->estado" /></td>
+<td><div class="row-actions"><x-button :href="route('clientes.edit',$itemcliente->id)" variant="secondary" size="sm" icon="edit">Editar</x-button><x-delete-button :action="route('clientes.destroy',$itemcliente->id)" /></div></td></tr>@endforeach
+</x-table>

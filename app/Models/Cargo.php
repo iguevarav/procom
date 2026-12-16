@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Cargo extends Model
 {
     protected $table = 'cargos';
+
     protected $fillable = [
         'descripcion',
         'estado',
@@ -14,7 +15,6 @@ class Cargo extends Model
 
     public function empleados()
     {
-        return $this->hasMany(Empleado::class, 'id_cargo', 'id');
-    }   
-
+        return $this->hasMany(Empleado::class, 'cargo_id', 'id');
+    }
 }

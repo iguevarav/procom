@@ -1,50 +1,11 @@
-<table class="table table-hover table-striped" id="table_orden_compra">
-    <thead>
-        <tr>
-            <th scope="col">#</th>
-            <th scope="col">N° Orden</th>
-            <th scope="col">EMPLEADO</th>
-            <th scope="col">PROVEEDOR</th>
-            <th scope="col">FECHA</th>
-            <th scope="col">TOTAL (S/.)</th>
-            <th scope="col">ESTADO</th>
-            <th scope="col">ACCIONES</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach($ordenes as $orden)
-        <tr>
-            <td>{{ $orden->id }}</td>
-            <td>{{ $orden->numero_documento }}</td>
-            <td>{{ $orden->empleado->nombre }}</td>
-            <td>{{ $orden->proveedor->razon_social }}</td>
-            <td>{{ $orden->fecha_compra->format('d/m/Y') }}</td>
-            <td>{{ number_format($orden->subtotal, 2) }}</td>
-            <td>{{ ucfirst($orden->estado) }}</td>
-            <td>
-                <a href="{{ route('orden_compra.edit', $orden->id) }}" class="btn btn-info btn-sm">
-                    <i class="fas fa-edit"></i>
-                </a>
-                <form action="{{ route('orden_compra.destroy', $orden->id) }}" method="POST" style="display:inline;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-danger btn-sm" onclick=" return confirm('¿Estás seguro de eliminar este registro?')">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </form>
-
-                <a href="{{ route('orden_compra.show', $orden->id) }}" class="btn btn-info btn-sm">
-                    <i class="fas fa-eye"></i> Ver
-                </a>
-
-                <form action="{{ route('orden_compra.set_estado', $orden->id) }}" method="POST" style="display:inline;">
-                    @csrf
-                    <button type="submit" class="btn btn-success btn-sm">
-                        <i class="fa-solid fa-check"></i> Aprobar
-                    </button>
-                </form>
-            </td>
-        </tr>
-        @endforeach
-    </tbody>
-</table>
+<x-table :numeric="[4]" :headers="['Orden','Responsable','Proveedor','Fecha','Total','Estado','Acciones']" :empty="$ordenes->isEmpty()" id="table_orden_compra" icon="cart" empty-title="No hay órdenes para mostrar" empty-description="Registra una nueva compra o ajusta el término de búsqueda.">
+@foreach($ordenes as $orden)<tr>
+<td><a href="{{ route('orden_compra.show',$orden->id) }}" class="record-name text-decoration-none">{{ $orden->numero_documento }}</a><div class="record-id mt-1">Orden de compra</div></td>
+<td>{{ $orden->empleado->nombre }}</td><td>{{ $orden->proveedor->razon_social }}</td><td class="text-secondary">{{ $orden->fecha_compra->format('d/m/Y') }}</td><td class="numeric fw-semibold">S/ {{ number_format($orden->subtotal,2) }}</td><td><x-status :value="$orden->estado" /></td>
+<td><div class="row-actions">
+@can('update',$orden)<x-button :href="route('orden_compra.edit',$orden->id)" variant="secondary" size="sm" icon="edit">Editar</x-button>@endcan
+<x-button :href="route('orden_compra.show',$orden->id)" variant="secondary" size="sm" icon="eye">Ver</x-button>
+@can('approve',$orden)<form method="POST" action="{{ route('orden_compra.set_estado',$orden->id) }}" class="d-inline" data-confirm="¿Aprobar esta orden? Después no podrás modificarla.">@csrf<x-button type="submit" variant="success" size="sm" icon="check">Aprobar</x-button></form>@endcan
+@can('delete',$orden)<x-delete-button :action="route('orden_compra.destroy',$orden->id)" label="Eliminar" message="¿Eliminar esta orden pendiente y sus detalles?" />@endcan
+</div></td></tr>@endforeach
+</x-table>

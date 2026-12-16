@@ -1,1 +1,1 @@
-@extends('adminlte::auth.register')
+<x-auth-layout title="Acceso a Procom" description="Las cuentas de tu equipo son administradas por el responsable del sistema."><x-button :href="route('login')" class="w-100" icon="arrow-right">Iniciar sesión</x-button></x-auth-layout>

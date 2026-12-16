@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 class OrdenCompraDetalle extends Model
 {
     protected $table = 'orden_compra_detalle';
+
     protected $fillable = ['orden_compra_id', 'producto_id', 'cantidad', 'precio_unitario', 'subtotal'];
+
+    protected $casts = ['cantidad' => 'integer', 'precio_unitario' => 'decimal:2', 'subtotal' => 'decimal:2'];
 
     public function producto()
     {

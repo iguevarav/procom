@@ -1,50 +1,13 @@
-@extends ('admin.dashboard')
-
-@section('content_header')
-<h3 class="container-custom"></h3>
-@endsection
-
-@section('content')
-<div class="container-custom p-5 bg-white rounded shadow-sm">
-    <h2 class="mb-3">Detalle Orden: <span class="text-primary">{{ $orden->numero_documento }}</span></h2>
-
-    <div class="mb-3 row">
-        <div class="col-md-3">
-            <p><strong>Empleado:</strong> <span class="text-secondary">{{ $orden->empleado->nombre }}</span></p>
-        </div>
-        <div class="col-md-3">
-            <p><strong>Proveedor:</strong> <span class="text-secondary">{{ $orden->proveedor->razon_social }}</span></p>
-        </div>
-        <div class="col-md-3">
-            <p><strong>Fecha:</strong> <span class="text-secondary">{{ $orden->fecha_compra->format('d/m/Y') }}</span></p>
-        </div>
-        <div class="col-md-3">
-            <p><strong>Motivo:</strong> <span class="text-secondary">{{ $orden->motivo_compra }}</span></p>
-        </div>
-    </div>
-
-
-    <h3 class="mb-3">Productos</h3>
-    <div class="table-responsive mb-3">
-        <table class="table table-striped">
-            @include('orden_compra.tables.table_list_productos_detalle', ['detalles' => $orden->detalles])
-        </table>
-    </div>
-
-    <p class="fs-6"><strong>Total: </strong> <span class="text-success">S/. {{ number_format($orden->subtotal, 2) }}</span></p>
-
-    <button class="btn btn-danger btnVolver mt-3" type="button">
-        <i class="fa-solid fa-door-open me-2"></i> VOLVER
-    </button>
+<x-layout :title="$orden->numero_documento" section="Órdenes de compra">
+<x-page-header :title="$orden->numero_documento" eyebrow="DETALLE DE COMPRA" :description="$orden->motivo_compra"><x-button :href="route('orden_compra.index')" variant="secondary" icon="arrow-left">Volver a órdenes</x-button>@can('update',$orden)<x-button :href="route('orden_compra.edit',$orden->id)" icon="edit">Editar orden</x-button>@endcan</x-page-header>
+<x-card :body="false">
+<div class="card-body"><div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4"><div><div class="page-pretitle mb-2">PROCOM / COMPRAS</div><div class="order-document-title">Orden de compra</div></div><x-status :value="$orden->estado" /></div>
+<div class="row g-4"><div class="col-md-4"><div class="detail-label">Proveedor</div><div class="detail-value">{{ $orden->proveedor->razon_social }}</div><div class="text-secondary small mt-1">RUC {{ $orden->proveedor->ruc }}</div></div><div class="col-md-4"><div class="detail-label">Responsable</div><div class="detail-value">{{ $orden->empleado->nombre }}</div></div><div class="col-md-4"><div class="detail-label">Fecha de compra</div><div class="detail-value">{{ $orden->fecha_compra->format('d/m/Y') }}</div></div></div>
 </div>
-@endsection
-
-@section('js')
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        document.querySelector('.btnVolver').addEventListener('click', function() {
-            window.location.href = "{{ route('orden_compra.index') }}";
-        });
-    });
-</script>
-@endsection
+<x-table :numeric="[1,2,3]" :headers="['Producto','Cantidad','Costo unitario','Subtotal']">
+@foreach($orden->detalles as $detalle)<tr><td><div class="record-name">{{ $detalle->producto->nombre }}</div></td><td class="numeric">{{ $detalle->cantidad }}</td><td class="numeric">S/ {{ number_format($detalle->precio_unitario,2) }}</td><td class="numeric fw-semibold">S/ {{ number_format($detalle->subtotal,2) }}</td></tr>@endforeach
+</x-table>
+<div class="order-total"><span class="fw-semibold">Total de la orden</span><strong>S/ {{ number_format($orden->subtotal,2) }}</strong></div>
+@if($orden->aprobado_en)<div class="card-footer text-secondary small"><x-icon name="check" class="text-success me-1" />Aprobado por <strong class="text-dark">{{ $orden->aprobador?->name ?? 'Usuario no disponible' }}</strong> el {{ $orden->aprobado_en->format('d/m/Y H:i') }}.</div>@elseif($orden->estado === 'aprobado')<div class="card-footer text-secondary small">Orden aprobada antes de incorporar el registro de aprobaciones.</div>@endif
+</x-card>
+</x-layout>

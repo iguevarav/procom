@@ -2,38 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\CatalogoRequest;
 use App\Models\Categoria;
+use Illuminate\Http\Request;
 
 class CategoriaController extends Controller
 {
     const PAGINATION = 5;
+
     public function index()
     {
-        $categoria = Categoria::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION);
+        $categoria = Categoria::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION)->withQueryString();
+
         return view('categorias.index', compact('categoria'));
     }
 
-
-    public function store(Request $request)
+    public function store(CatalogoRequest $request)
     {
-        $request->validate([
-            'descripcion' => 'required|max:255',
-        ]);
 
-        $categoria =  Categoria::create([
+        $categoria = Categoria::create([
             'descripcion' => $request->descripcion,
-            'estado' => 'ACTIVO'
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('categorias.index')->with('success', 'Categoria registrada!');
     }
 
-    public function update(Request $request, $id)
+    public function update(CatalogoRequest $request, $id)
     {
-        $request->validate([
-            'descripcion' => 'nullable|max:255',
-        ]);
 
         $categoria = Categoria::findOrFail($id);
 
@@ -47,6 +43,7 @@ class CategoriaController extends Controller
     public function show($id)
     {
         $categoria = Categoria::findOrFail($id);
+
         return response()->json($categoria);
     }
 
@@ -63,14 +60,15 @@ class CategoriaController extends Controller
 
     public function buscar(Request $request)
     {
-        $buscarPor = $request->input('buscarpor');  
+        $request->validate(['buscarpor' => 'nullable|string|max:255']);
+        $buscarPor = $request->input('buscarpor');
         if ($buscarPor) {
-            $categoria = Categoria::where('descripcion', 'LIKE', '%' . $buscarPor . '%')
-                ->where('estado', 'ACTIVO') 
-                ->paginate(10);
+            $categoria = Categoria::where('descripcion', 'LIKE', '%'.$buscarPor.'%')
+                ->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         } else {
             $categoria = Categoria::where('estado', 'ACTIVO')
-                ->paginate(10);
+                ->paginate(10)->withQueryString();
         }
 
         return view('categorias.index', compact('categoria'));

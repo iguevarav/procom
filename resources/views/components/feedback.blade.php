@@ -1,0 +1,3 @@
+@if(session('success'))<div class="alert alert-success alert-dismissible mb-4" role="status"><x-icon name="check" /><div>{{ session('success') }}</div><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar mensaje"></button></div>@endif
+@if(session('status'))<div class="alert alert-info mb-4" role="status">{{ session('status') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger mb-4" role="alert"><x-icon name="alert" /><div><h3 class="alert-title">Revisa los datos del formulario</h3><ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>@endif

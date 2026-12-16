@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\CatalogoRequest;
 use App\Models\Unidad;
+use Illuminate\Http\Request;
 
 class UnidadController extends Controller
 {
     const PAGINATION = 5;
+
     public function index()
     {
-        $unidad = Unidad::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION);
+        $unidad = Unidad::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION)->withQueryString();
+
         return view('unidades.index', compact('unidad'));
     }
 
@@ -19,25 +22,19 @@ class UnidadController extends Controller
     //     return view('unidades.create');
     // }
 
-    public function store(Request $request)
+    public function store(CatalogoRequest $request)
     {
-        $request->validate([
-            'descripcion' => 'required|max:255',
-        ]);
 
-        $unidad =  Unidad::create([
+        $unidad = Unidad::create([
             'descripcion' => $request->descripcion,
-            'estado' => 'ACTIVO'
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('unidades.index')->with('success', 'Unidad registrada!');
     }
 
-    public function update(Request $request, $id)
+    public function update(CatalogoRequest $request, $id)
     {
-        $request->validate([
-            'descripcion' => 'nullable|max:255',
-        ]);
 
         $unidad = Unidad::findOrFail($id);
 
@@ -51,6 +48,7 @@ class UnidadController extends Controller
     public function show($id)
     {
         $unidad = Unidad::findOrFail($id);
+
         return response()->json($unidad);
     }
 
@@ -67,14 +65,15 @@ class UnidadController extends Controller
 
     public function buscar(Request $request)
     {
-        $buscarPor = $request->input('buscarpor');  
+        $request->validate(['buscarpor' => 'nullable|string|max:255']);
+        $buscarPor = $request->input('buscarpor');
         if ($buscarPor) {
-            $unidad = Unidad::where('descripcion', 'LIKE', '%' . $buscarPor . '%')
-                ->where('estado', 'ACTIVO') 
-                ->paginate(10);
+            $unidad = Unidad::where('descripcion', 'LIKE', '%'.$buscarPor.'%')
+                ->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         } else {
             $unidad = Unidad::where('estado', 'ACTIVO')
-                ->paginate(10);
+                ->paginate(10)->withQueryString();
         }
 
         return view('unidades.index', compact('unidad'));

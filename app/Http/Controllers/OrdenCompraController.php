@@ -2,187 +2,100 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\OrdenCompra;
-use App\Models\OrdenCompraDetalle;
+use App\Http\Requests\OrdenCompraRequest;
 use App\Models\Empleado;
-use App\Models\Proveedor;
+use App\Models\OrdenCompra;
 use App\Models\Producto;
+use App\Models\Proveedor;
+use App\Services\OrdenCompraService;
+use Illuminate\Http\Request;
 
 class OrdenCompraController extends Controller
 {
     public function index()
     {
-        $ordenes = OrdenCompra::with(['empleado', 'proveedor'])->paginate(10);
-        return view('orden_compra.index', compact('ordenes'));
-    }
+        $ordenes = OrdenCompra::with(['empleado', 'proveedor'])->latest('id')->paginate(10)->withQueryString();
 
-    private function generateOrderNumber()
-    {
-        $last = OrdenCompra::orderBy('id', 'desc')->first();
-        $next = $last ? $last->id + 1 : 1;
-        return 'OC-' . str_pad($next, 6, '0', STR_PAD_LEFT);
+        return view('orden_compra.index', compact('ordenes'));
     }
 
     public function create()
     {
-        $empleados = Empleado::all();
-        $proveedores = Proveedor::all();
-        $productos = Producto::all();
+        $empleados = Empleado::where('estado', 'ACTIVO')->get();
+        $proveedores = Proveedor::where('estado', 'ACTIVO')->get();
+        $productos = Producto::where('estado', 'ACTIVO')->get();
+
         return view('orden_compra.create', compact('empleados', 'proveedores', 'productos'));
     }
 
-    public function store(Request $request)
+    public function store(OrdenCompraRequest $request, OrdenCompraService $service)
     {
-        $request->validate([
-            'empleado_id' => 'required|exists:empleados,id',
-            'proveedor_id' => 'required|exists:proveedores,id',
-            'fecha_compra' => 'required|date',
-            'motivo_compra' => 'required|string|max:255',
-            'productos' => 'required|array|min:1',
-            'productos.*.producto_id' => 'required|exists:productos,id',
-            'productos.*.cantidad' => 'required|integer|min:1',
-            'productos.*.precio_unitario' => 'required|numeric|min:0',
-        ]);
+        $service->create($request->validated());
 
-        $numeroDocumento = $this->generateOrderNumber();
-
-        $subtotal = 0;
-        foreach ($request->productos as $item) {
-            $subtotal += $item['cantidad'] * $item['precio_unitario'];
-        }
-
-        $orden = OrdenCompra::create([
-            'numero_documento' => $numeroDocumento,
-            'empleado_id' => $request->empleado_id,
-            'proveedor_id' => $request->proveedor_id,
-            'fecha_compra' => $request->fecha_compra,
-            'motivo_compra' => $request->motivo_compra,
-            'subtotal' => $subtotal,
-            'estado' => 'pendiente',
-        ]);
-
-        foreach ($request->productos as $item) {
-            $orden->detalles()->create([
-                'producto_id' => $item['producto_id'],
-                'cantidad' => $item['cantidad'],
-                'precio_unitario' => $item['precio_unitario'],
-                'subtotal' => $item['cantidad'] * $item['precio_unitario'],
-            ]);
-        }
-
-        return redirect()->route('orden_compra.index')->with('success', 'Orden creada correctamente');
+        return redirect()->route('orden_compra.index')->with('success', 'Orden creada correctamente.');
     }
 
-    public function setEstado($id )
+    public function setEstado(Request $request, int $id, OrdenCompraService $service)
     {
-        $orden = OrdenCompra::findOrFail($id);
-        $orden->estado = 'aprobado'; // Cambiar el estado a 'aprobado'
-        $orden->save();
+        $service->approve($id, $request->user());
 
-        return redirect()->route('orden_compra.index')->with('success', 'Estado de la orden actualizado correctamente.');
+        return redirect()->route('orden_compra.index')->with('success', 'Orden aprobada correctamente.');
     }
-        
 
-    public function show($id)
-     {
-         $orden = OrdenCompra::with(['empleado', 'proveedor', 'detalles.producto'])->findOrFail($id);
-         return view('orden_compra.show', compact('orden'));
-     }
+    public function show(int $id)
+    {
+        $orden = OrdenCompra::with(['empleado', 'proveedor', 'detalles.producto', 'aprobador'])->findOrFail($id);
 
+        return view('orden_compra.show', compact('orden'));
+    }
 
-    public function edit($id)
+    public function edit(int $id)
     {
         $orden = OrdenCompra::with('detalles.producto')->findOrFail($id);
-        $empleados = Empleado::where('estado', 'ACTIVO')->get();
-        $proveedores = Proveedor::where('estado', 'ACTIVO')->get();
+        $this->authorize('update', $orden);
+        // Keep historical references visible when a catalog record is deactivated.
+        $empleados = Empleado::where('estado', 'ACTIVO')->orWhere('id', $orden->empleado_id)->get();
+        $proveedores = Proveedor::where('estado', 'ACTIVO')->orWhere('id', $orden->proveedor_id)->get();
         $productos = Producto::where('estado', 'ACTIVO')->get();
 
         return view('orden_compra.edit', compact('orden', 'empleados', 'proveedores', 'productos'));
     }
 
-    public function update(Request $request, $id)
+    public function update(OrdenCompraRequest $request, int $id, OrdenCompraService $service)
     {
-        // Validar datos principales
-        $request->validate([
-            'empleado_id' => 'required|exists:empleados,id',
-            'proveedor_id' => 'required|exists:proveedores,id',
-            'fecha_compra' => 'required|date',
-            'motivo_compra' => 'required|string|max:255',
-            'productos' => 'required|array|min:1',
-            'productos.*.producto_id' => 'required|exists:productos,id',
-            'productos.*.cantidad' => 'required|numeric|min:1',
-            'productos.*.precio_unitario' => 'required|numeric|min:0',
-        ]);
+        $service->update($id, $request->validated(), $request->user());
 
-        // Buscar orden
-        $orden = OrdenCompra::findOrFail($id);
-
-        // Actualizar datos principales
-        $orden->empleado_id = $request->empleado_id;
-        $orden->proveedor_id = $request->proveedor_id;
-        $orden->fecha_compra = $request->fecha_compra;
-        $orden->motivo_compra = $request->motivo_compra;
-
-        // Calcular subtotal total
-        $subtotal = 0;
-        foreach ($request->productos as $producto) {
-            $subtotal += $producto['cantidad'] * $producto['precio_unitario'];
-        }
-        $orden->subtotal = $subtotal;
-
-        $orden->save();
-
-        // Actualizar detalles
-
-        // Primero, eliminar detalles existentes para evitar duplicados
-        $orden->detalles()->delete();
-
-        // Insertar nuevos detalles
-        foreach ($request->productos as $producto) {
-            $orden->detalles()->create([
-                'producto_id' => $producto['producto_id'],
-                'cantidad' => $producto['cantidad'],
-                'precio_unitario' => $producto['precio_unitario'],
-                'subtotal' => $producto['cantidad'] * $producto['precio_unitario'],
-            ]);
-        }
-
-        return redirect()->route('orden_compra.index')->with('success', 'Orden de compra actualizada correctamente.');
+        return redirect()->route('orden_compra.index')->with('success', 'Orden actualizada correctamente.');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, int $id, OrdenCompraService $service)
     {
-        $orden = OrdenCompra::findOrFail($id);
+        $service->delete($id, $request->user());
 
-        // Eliminar detalles relacionados primero para mantener integridad
-        $orden->detalles()->delete();
-
-        // Eliminar la orden
-        $orden->delete();
-
-        return redirect()->route('orden_compra.index')->with('success', 'Orden de compra eliminada correctamente.');
+        return redirect()->route('orden_compra.index')->with('success', 'Orden eliminada correctamente.');
     }
 
     public function buscar(Request $request)
     {
-        $query = OrdenCompra::query()->with(['empleado', 'proveedor']);
-
-        if ($request->filled('empleado_nombre')) {
-            $nombre = $request->empleado_nombre;
-            $query->whereHas('empleado', function ($q) use ($nombre) {
-                $q->where('nombre', 'like', "%{$nombre}%");
+        $filters = $request->validate([
+            'buscarpor' => 'nullable|string|max:255',
+            'empleado_nombre' => 'nullable|string|max:255',
+            'proveedor_razon_social' => 'nullable|string|max:255',
+        ]);
+        $query = OrdenCompra::with(['empleado', 'proveedor']);
+        if (! empty($filters['buscarpor'])) {
+            $query->where(function ($query) use ($filters) {
+                $query->whereHas('empleado', fn ($query) => $query->where('nombre', 'like', '%'.$filters['buscarpor'].'%'))
+                    ->orWhereHas('proveedor', fn ($query) => $query->where('razon_social', 'like', '%'.$filters['buscarpor'].'%'));
             });
         }
-
-        if ($request->filled('proveedor_razon_social')) {
-            $razonSocial = $request->proveedor_razon_social;
-            $query->whereHas('proveedor', function ($q) use ($razonSocial) {
-                $q->where('razon_social', 'like', "%{$razonSocial}%");
-            });
+        if (! empty($filters['empleado_nombre'])) {
+            $query->whereHas('empleado', fn ($query) => $query->where('nombre', 'like', '%'.$filters['empleado_nombre'].'%'));
         }
-
-        $ordenes = $query->paginate(10);
+        if (! empty($filters['proveedor_razon_social'])) {
+            $query->whereHas('proveedor', fn ($query) => $query->where('razon_social', 'like', '%'.$filters['proveedor_razon_social'].'%'));
+        }
+        $ordenes = $query->latest('id')->paginate(10)->withQueryString();
 
         return view('orden_compra.index', compact('ordenes'));
     }

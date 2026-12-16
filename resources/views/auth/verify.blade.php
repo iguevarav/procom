@@ -1,1 +1,1 @@
-@extends('adminlte::auth.verify')
+<x-auth-layout title="Verifica tu correo" description="Revisa tu correo y abre el enlace de verificación para continuar.">@if(session('resent'))<div class="alert alert-success" role="status">Te enviamos un nuevo enlace de verificación.</div>@endif<form method="POST" action="{{ route('verification.resend') }}">@csrf<x-button type="submit" class="w-100" icon="mail">Reenviar enlace</x-button></form></x-auth-layout>

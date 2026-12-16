@@ -2,36 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\CatalogoRequest;
 use App\Models\Cargo;
+use Illuminate\Http\Request;
+
 class CargoController extends Controller
 {
     const PAGINATION = 5;
+
     public function index()
     {
-        $cargo = Cargo::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION);
+        $cargo = Cargo::where('estado', '=', 'ACTIVO')->paginate($this::PAGINATION)->withQueryString();
+
         return view('cargos.index', compact('cargo'));
     }
 
-    public function store(Request $request)
+    public function store(CatalogoRequest $request)
     {
-        $request->validate([
-            'descripcion' => 'required|max:255',
-        ]);
 
-        $cargo =  Cargo::create([
+        $cargo = Cargo::create([
             'descripcion' => $request->descripcion,
-            'estado' => 'ACTIVO'
+            'estado' => 'ACTIVO',
         ]);
 
         return redirect()->route('cargos.index')->with('success', 'Cargo registrado!');
     }
 
-    public function update(Request $request, $id)
+    public function update(CatalogoRequest $request, $id)
     {
-        $request->validate([
-            'descripcion' => 'nullable|max:255',
-        ]);
 
         $cargo = Cargo::findOrFail($id);
 
@@ -45,6 +43,7 @@ class CargoController extends Controller
     public function show($id)
     {
         $cargo = Cargo::findOrFail($id);
+
         return response()->json($cargo);
     }
 
@@ -58,16 +57,18 @@ class CargoController extends Controller
 
         return redirect()->route('cargos.index')->with('success', 'Cargo eliminado correctamente.');
     }
+
     public function buscar(Request $request)
     {
-        $buscarPor = $request->input('buscarpor');  
+        $request->validate(['buscarpor' => 'nullable|string|max:255']);
+        $buscarPor = $request->input('buscarpor');
         if ($buscarPor) {
-            $cargo = Cargo::where('descripcion', 'LIKE', '%' . $buscarPor . '%')
-                ->where('estado', 'ACTIVO') 
-                ->paginate(10);
+            $cargo = Cargo::where('descripcion', 'LIKE', '%'.$buscarPor.'%')
+                ->where('estado', 'ACTIVO')
+                ->paginate(10)->withQueryString();
         } else {
             $cargo = Cargo::where('estado', 'ACTIVO')
-                ->paginate(10);
+                ->paginate(10)->withQueryString();
         }
 
         return view('cargos.index', compact('cargo'));

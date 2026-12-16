@@ -1,0 +1,42 @@
+<?php
+
+return [
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'email' => 'Ingresa un correo electrónico válido en :attribute.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'array' => 'Revisa el formato del campo :attribute.',
+    'date' => 'Ingresa una fecha válida en :attribute.',
+    'date_format' => 'Ingresa una fecha válida en :attribute.',
+    'before_or_equal' => 'El campo :attribute debe ser una fecha anterior o igual a :date.',
+    'exists' => 'El registro seleccionado en :attribute no está disponible.',
+    'unique' => 'Ya existe un registro con este valor de :attribute.',
+    'distinct' => 'El campo :attribute no debe repetirse.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'regex' => 'Revisa el formato del campo :attribute.',
+    'digits' => 'El campo :attribute debe tener :digits dígitos.',
+    'min' => [
+        'numeric' => 'El campo :attribute debe ser mayor o igual a :min.',
+        'string' => 'El campo :attribute debe tener al menos :min caracteres.',
+        'array' => 'Agrega al menos :min elemento en :attribute.',
+    ],
+    'max' => [
+        'numeric' => 'El campo :attribute no debe superar :max.',
+        'string' => 'El campo :attribute admite hasta :max caracteres.',
+        'array' => 'El campo :attribute admite hasta :max elementos.',
+    ],
+    'attributes' => [
+        'nombre' => 'nombre', 'name' => 'nombre', 'email' => 'correo electrónico',
+        'password' => 'contraseña', 'descripcion' => 'descripción', 'direccion' => 'dirección',
+        'telefono' => 'teléfono', 'numero_documento' => 'número de documento',
+        'tipo_documento_id' => 'tipo de documento', 'tipo_proveedor_id' => 'tipo de proveedor',
+        'id_categoria' => 'categoría', 'id_marca' => 'marca', 'id_unidad' => 'unidad',
+        'costo' => 'costo', 'precio' => 'precio', 'stock' => 'stock', 'salario' => 'salario',
+        'cargo_id' => 'cargo', 'fecha_nacimiento' => 'fecha de nacimiento',
+        'ruc' => 'RUC', 'razon_social' => 'razón social', 'empleado_id' => 'empleado responsable',
+        'proveedor_id' => 'proveedor', 'fecha_compra' => 'fecha de compra', 'motivo_compra' => 'motivo de compra',
+        'productos' => 'productos', 'productos.*.producto_id' => 'producto',
+        'productos.*.cantidad' => 'cantidad', 'productos.*.precio_unitario' => 'costo unitario',
+    ],
+];
